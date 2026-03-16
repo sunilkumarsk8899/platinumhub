@@ -1,5 +1,12 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import {
+  countPosts,
+  countPostsSince,
+  countProducts,
+  listActiveProductsForDailyPlan,
+  listPostsForDateRange,
+  listRecentPosts,
+} from "@/lib/db";
 import { getRotation, calculateMotivation } from "@/lib/daily-planner";
 import { getAllTemplates } from "@/lib/templates";
 import type { DailyActionPlan, DailyTask, Niche } from "@/types";
@@ -12,26 +19,16 @@ export async function GET() {
   const todayEnd = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
 
   // Fetch all active products
-  const products = await prisma.product.findMany({
-    where: { isActive: true },
-    select: { id: true, name: true, niche: true, commission: true },
-  });
+  const products = await listActiveProductsForDailyPlan();
 
   // Get today's posts
-  const todaysPosts = await prisma.post.findMany({
-    where: { createdAt: { gte: todayStart, lt: todayEnd } },
-    select: { platform: true, templateId: true },
-  });
+  const todaysPosts = await listPostsForDateRange(todayStart, todayEnd);
 
   const hasPinterest = todaysPosts.some((p) => p.platform === "pinterest");
   const hasReddit = todaysPosts.some((p) => p.platform === "reddit");
 
   // Get recent template IDs to avoid repeats
-  const recentPosts = await prisma.post.findMany({
-    take: 10,
-    orderBy: { createdAt: "desc" },
-    select: { templateId: true },
-  });
+  const recentPosts = await listRecentPosts(10);
   const recentTemplateIds = recentPosts
     .map((p) => p.templateId)
     .filter(Boolean) as string[];
@@ -60,13 +57,11 @@ export async function GET() {
   // Weekly stats
   const weekStart = new Date(todayStart);
   weekStart.setDate(weekStart.getDate() - weekStart.getDay());
-  const postsThisWeek = await prisma.post.count({
-    where: { createdAt: { gte: weekStart } },
-  });
+  const postsThisWeek = await countPostsSince(weekStart);
 
   const [productCount, totalPosts] = await Promise.all([
-    prisma.product.count(),
-    prisma.post.count(),
+    countProducts(),
+    countPosts(),
   ]);
 
   // Build daily tasks

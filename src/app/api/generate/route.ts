@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { getProductById } from "@/lib/db";
 import { generateSchema } from "@/lib/validation";
 import { getTemplateById } from "@/lib/templates";
 import type { ProductData } from "@/types";
@@ -14,7 +14,7 @@ export async function POST(req: Request) {
 
   const { productId, platform, templateId, aiEnhance } = parsed.data;
 
-  const product = await prisma.product.findUnique({ where: { id: productId } });
+  const product = await getProductById(productId);
   if (!product) {
     return NextResponse.json({ error: "Product not found" }, { status: 404 });
   }

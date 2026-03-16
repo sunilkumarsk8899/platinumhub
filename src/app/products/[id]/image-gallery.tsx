@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 interface ImageData {
   id: string;
   filename: string;
-  createdAt: string;
+  createdAt: string | Date;
 }
 
 export function ImageGallery({

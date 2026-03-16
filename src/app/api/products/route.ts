@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { createProduct, listProducts } from "@/lib/db";
 import { productSchema } from "@/lib/validation";
 
 export async function GET(req: Request) {
@@ -7,13 +7,7 @@ export async function GET(req: Request) {
   const niche = searchParams.get("niche");
   const network = searchParams.get("network");
 
-  const products = await prisma.product.findMany({
-    where: {
-      ...(niche ? { niche } : {}),
-      ...(network ? { affiliateNetwork: network } : {}),
-    },
-    orderBy: { createdAt: "desc" },
-  });
+  const products = await listProducts({ niche, network });
 
   return NextResponse.json(products);
 }
@@ -26,6 +20,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const product = await prisma.product.create({ data: parsed.data });
+  const product = await createProduct(parsed.data);
   return NextResponse.json(product, { status: 201 });
 }

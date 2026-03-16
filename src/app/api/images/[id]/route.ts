@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { deleteImage, getImageById } from "@/lib/db";
 import { unlink } from "fs/promises";
 import path from "path";
 
 export async function DELETE(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  const image = await prisma.image.findUnique({ where: { id } });
+  const image = await getImageById(id);
   if (!image) {
     return NextResponse.json({ error: "Image not found" }, { status: 404 });
   }
@@ -20,7 +20,7 @@ export async function DELETE(_: Request, { params }: { params: Promise<{ id: str
   }
 
   // Delete DB record
-  await prisma.image.delete({ where: { id } });
+  await deleteImage(id);
 
   return NextResponse.json({ ok: true });
 }

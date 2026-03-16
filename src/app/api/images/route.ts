@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
-import { writeFile } from "fs/promises";
+import { createImage, getProductById, listImages } from "@/lib/db";
+import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import crypto from "crypto";
 
@@ -11,10 +11,7 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const productId = searchParams.get("productId");
 
-  const images = await prisma.image.findMany({
-    where: productId ? { productId } : {},
-    orderBy: { createdAt: "desc" },
-  });
+  const images = await listImages(productId);
 
   return NextResponse.json(images);
 }
@@ -37,7 +34,7 @@ export async function POST(req: Request) {
   }
 
   // Verify product exists
-  const product = await prisma.product.findUnique({ where: { id: productId } });
+  const product = await getProductById(productId);
   if (!product) {
     return NextResponse.json({ error: "Product not found" }, { status: 404 });
   }
@@ -49,12 +46,11 @@ export async function POST(req: Request) {
   // Save file to public/uploads
   const bytes = await file.arrayBuffer();
   const uploadDir = path.join(process.cwd(), "public", "uploads");
+  await mkdir(uploadDir, { recursive: true });
   await writeFile(path.join(uploadDir, uniqueName), Buffer.from(bytes));
 
   // Create DB record
-  const image = await prisma.image.create({
-    data: { filename: uniqueName, productId },
-  });
+  const image = await createImage(uniqueName, productId);
 
   return NextResponse.json(image, { status: 201 });
 }
